@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1.0">
+
+<title>Greenline | Smart Green Logistics</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+
+*{
+box-sizing:border-box;
+}
+
+body{
+margin:0;
+font-family:Arial,Helvetica,sans-serif;
+background:#f4f7f5;
+color:#17251d;
+}
+
+header{
+background:#123d2b;
+color:white;
+padding:16px 28px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.logo{
+font-size:24px;
+font-weight:bold;
+}
+
+button{
+border:0;
+border-radius:8px;
+padding:11px 16px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.primary{
+background:#18864b;
+color:white;
+}
+
+.danger{
+background:#b42318;
+color:white;
+}
+
+.card{
+background:white;
+border-radius:14px;
+padding:20px;
+box-shadow:0 5px 20px rgba(0,0,0,.08);
+margin-bottom:18px;
+}
+
+.container{
+max-width:1300px;
+margin:auto;
+padding:25px;
+}
+
+.auth{
+max-width:430px;
+margin:70px auto;
+}
+
+input,select{
+width:100%;
+padding:12px;
+margin:7px 0 14px;
+border:1px solid #ccd6cf;
+border-radius:8px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:16px;
+}
+
+.kpi{
+font-size:28px;
+font-weight:bold;
+margin-top:8px;
+}
+
+.muted{
+color:#66736b;
+}
+
+#map{
+height:450px;
+border-radius:12px;
+}
+
+.hidden{
+display:none!important;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:11px;
+border-bottom:1px solid #e4e8e5;
+text-align:left;
+}
+
+.badge{
+padding:5px 9px;
+border-radius:15px;
+background:#e8f5ec;
+color:#16713e;
+font-size:12px;
+}
+
+nav button{
+margin-left:5px;
+}
+
+.result{
+background:#eef8f1;
+padding:12px;
+border-radius:8px;
+margin-top:10px;
+}
+
+@media(max-width:900px){
+
+.grid{
+grid-template-columns:repeat(2,1fr);
+}
+
+}
+
+@media(max-width:600px){
+
+.grid{
+grid-template-columns:1fr;
+}
+
+header{
+flex-direction:column;
+gap:10px;
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+🌿 Greenline
+</div>
+
+<div id="userArea">
+
+<button onclick="showAuth()">
+Login
+</button>
+
+</div>
+
+</header>
+
+
+<!-- AUTH -->
+
+<section id="authSection" class="auth">
+
+<div class="card">
+
+<h2 id="authTitle">
+Greenline Login
+</h2>
+
+<div id="registerNameBox"
+class="hidden">
+
+<label>Name</label>
+
+<input
+id="registerName"
+placeholder="Your name">
+
+</div>
+
+<label>Email</label>
+
+<input
+id="email"
+type="email"
+placeholder="Email">
+
+<label>Password</label>
+
+<input
+id="password"
+type="password"
+placeholder="Password">
+
+<div id="registerRoleBox"
+class="hidden">
+
+<label>Role</label>
+
+<select id="registerRole">
+
+<option value="customer">
+Customer
+</option>
+
+<option value="driver">
+Driver
+</option>
+
+</select>
+
+</div>
+
+<button
+class="primary"
+style="width:100%"
+onclick="submitAuth()">
+
+<span id="authButton">
+Login
+</span>
+
+</button>
+
+<p
+id="authMessage"
+class="muted">
+</p>
+
+<hr>
+
+<button
+onclick="toggleRegister()"
+style="width:100%">
+
+Create account
+
+</button>
+
+<div class="result">
+
+<b>Demo accounts</b>
+
+<br><br>
+
+Admin:
+admin@greenline.app
+<br>
+Password:
+Admin@123
+
+<br><br>
+
+Customer:
+customer@greenline.app
+<br>
+Password:
+Customer@123
+
+<br><br>
+
+Driver:
+driver@greenline.app
+<br>
+Password:
+Driver@123
+
+</div>
+
+</div>
+
+</section>
+
+
+<!-- APP -->
+
+<section id="appSection"
+class="container hidden">
+
+<div class="grid">
+
+<div class="card">
+
+<div class="muted">
+Deliveries
+</div>
+
+<div class="kpi"
+id="kpiDeliveries">
+0
+</div>
+
+</div>
+
+<div class="card">
+
+<div class="muted">
+CO₂ Emitted
+</div>
+
+<div class="kpi"
+id="kpiCarbon">
+0 kg
+</div>
+
+</div>
+
+<div class="card">
+
+<div class="muted">
+CO₂ Saved
+</div>
+
+<div class="kpi"
+id="kpiSaved">
+0 kg
+</div>
+
+</div>
+
+<div class="card">
+
+<div class="muted">
+Eco Points
+</div>
+
+<div class="kpi"
+id="kpiPoints">
+0
+</div>
+
+</div>
+
+</div>
+
+
+<!-- CUSTOMER -->
+
+<div id="customerPanel"
+class="hidden">
+
+<div class="card">
+
+<h2>📦 Book Green Delivery</h2>
+
+<label>Pickup area</label>
+
+<input
+id="pickup"
+placeholder="e.g. Sadar, Nagpur">
+
+<label>Destination area</label>
+
+<input
+id="destination"
+placeholder="e.g. Dharampeth, Nagpur">
+
+<button
+class="primary"
+onclick="calculateRoute()">
+
+Calculate Route
+
+</button>
+
+<div id="routeResult"></div>
+
+</div>
+
+<div class="card">
+
+<h2>🚚 My Deliveries</h2>
+
+<div id="customerDeliveries"></div>
+
+</div>
+
+<div class="card">
+
+<h2>🌱 Carbon Offset</h2>
+
+<p>
+Offset your delivery emissions and record your green action.
+</p>
+
+<input
+id="offsetDelivery"
+placeholder="Delivery ID">
+
+<input
+id="offsetAmount"
+type="number"
+placeholder="CO₂ offset kg">
+
+<button
+class="primary"
+onclick="createOffset()">
+
+Record Offset
+
+</button>
+
+<p id="offsetMessage"></p>
+
+</div>
+
+</div>
+
+
+<!-- ADMIN -->
+
+<div id="adminPanel"
+class="hidden">
+
+<div class="card">
+
+<h2>👨‍💼 Admin Carbon Cockpit</h2>
+
+<p class="muted">
+Fleet, deliveries and carbon analytics.
+</p>
+
+<div id="adminDeliveries"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Assign Driver</h2>
+
+<input
+id="assignDelivery"
+placeholder="Delivery ID">
+
+<select id="driverSelect"></select>
+
+<button
+class="primary"
+onclick="assignDriver()">
+
+Assign Driver
+
+</button>
+
+<p id="assignMessage"></p>
+
+</div>
+
+</div>
+
+
+<!-- DRIVER -->
+
+<div id="driverPanel"
+class="hidden">
+
+<div class="card">
+
+<h2>🚚 Driver Console</h2>
+
+<button
+class="primary"
+onclick="startGPS()">
+
+Start Live GPS
+
+</button>
+
+<button
+onclick="stopGPS()">
+
+Stop GPS
+
+</button>
+
+<p id="gpsStatus">
+GPS inactive
+</p>
+
+</div>
+
+<div class="card">
+
+<h2>Assigned Deliveries</h2>
+
+<div id="driverDeliveries"></div>
+
+</div>
+
+</div>
+
+
+<div class="card">
+
+<h2>🗺️ Live Logistics Map</h2>
+
+<div id="map"></div>
+
+</div>
+
+</section>
+
+
+<script>
+
+let token =
+localStorage.getItem("greenline_token");
+
+let currentUser = null;
+
+let registerMode = false;
+
+let map;
+
+let routeLayer;
+
+let gpsSocket;
+
+let gpsWatch;
+
+
+function apiFetch(
+url,
+options={}
+){
+
+options.headers =
+options.headers || {};
+
+if(token){
+
+options.headers.Authorization =
+"Bearer " + token;
+
+}
+
+return fetch(url,options);
+
+}
+
+
+function showAuth(){
+
+document
+.getElementById("authSection")
+.classList.remove("hidden");
+
+document
+.getElementById("appSection")
+.classList.add("hidden");
+
+}
+
+
+function toggleRegister(){
+
+registerMode = !registerMode;
+
+document
+.getElementById("registerNameBox")
+.classList.toggle(
+"hidden",
+!registerMode
+);
+
+document
+.getElementById("registerRoleBox")
+.classList.toggle(
+"hidden",
+!registerMode
+);
+
+document
+.getElementById("authTitle")
+.innerText =
+registerMode
+? "Create Greenline Account"
+: "Greenline Login";
+
+document
+.getElementById("authButton")
+.innerText =
+registerMode
+? "Register"
+: "Login";
+
+}
+
+
+async function submitAuth(){
+
+const email =
+document.getElementById("email").value;
+
+const password =
+document.getElementById("password").value;
+
+let url;
+let body;
+
+if(registerMode){
+
+const name =
+document
+.getElementById("registerName")
+.value;
+
+const role =
+document
+.getElementById("registerRole")
+.value;
+
+url="/api/auth/register";
+
+body={
+name,
+email,
+password,
+role
+};
+
+}else{
+
+url="/api/auth/login";
+
+body={
+email,
+password
+};
+
+}
+
+const response =
+await fetch(
+url,
+{
+method:"POST",
+headers:{
+"Content-Type":
+"application/json"
+},
+body:JSON.stringify(body)
+}
+);
+
+const data =
+await response.json();
+
+if(!response.ok){
+
+document
+.getElementById("authMessage")
+innerText =
+data.detail || "Error";
+
+return;
+
+}
+
+if(registerMode){
+
+registerMode=false;
+
+toggleRegister();
+
+document
+.getElementById("authMessage")
+innerText =
+"Account created. Login now.";
+
+return;
+
+}
+
+token=data.access_token;
+
+localStorage.setItem(
+"greenline_token",
+token
+);
+
+currentUser=data.user;
+
+loadApplication();
+
+}
+
+
+async function loadApplication(){
+
+if(!token){
+
+showAuth();
+
+return;
+
+}
+
+const response =
+await apiFetch(
+"/api/auth/me"
+);
+
+if(!response.ok){
+
+localStorage.removeItem(
+"greenline_token"
+);
+
+token=null;
+
+showAuth();
+
+return;
+
+}
+
+currentUser =
+await response.json();
+
+document
+.getElementById("authSection")
+.classList.add("hidden");
+
+document
+.getElementById("appSection")
+.classList.remove("hidden");
+
+document
+.getElementById("userArea")
+.innerHTML =
+`
+<span>
+${currentUser.name}
+(${currentUser.role})
+</span>
+<button onclick="logout()">
+Logout
+</button>
+`;
+
+setupRole();
+
+loadStats();
+
+loadMap();
+
+}
+
+
+function logout(){
+
+localStorage.removeItem(
+"greenline_token"
+);
+
+token=null;
+
+location.reload();
+
+}
+
+
+function setupRole(){
+
+document
+.getElementById("customerPanel")
+.classList.add("hidden");
+
+document
+.getElementById("adminPanel")
+.classList.add("hidden");
+
+document
+.getElementById("driverPanel")
+.classList.add("hidden");
+
+if(currentUser.role==="customer"){
+
+document
+.getElementById("customerPanel")
+.classList.remove("hidden");
+
+loadCustomerDeliveries();
+
+}
+
+if(currentUser.role==="admin"){
+
+document
+.getElementById("adminPanel")
+.classList.remove("hidden");
+
+loadAdminDeliveries();
+
+loadDrivers();
+
+}
+
+if(currentUser.role==="driver"){
+
+document
+.getElementById("driverPanel")
+.classList.remove("hidden");
+
+loadDriverDeliveries();
+
+}
+
+}
+
+
+async function loadStats(){
+
+const r =
+await apiFetch("/api/stats");
+
+const d =
+await r.json();
+
+document
+.getElementById("kpiDeliveries")
+.innerText =
+d.deliveries;
+
+document
+.getElementById("kpiCarbon")
+.innerText =
+d.carbon_kg+" kg";
+
+document
+.getElementById("kpiSaved")
+.innerText =
+d.carbon_saved_kg+" kg";
+
+document
+.getElementById("kpiPoints")
+.innerText =
+d.eco_points;
+
+}
+
+
+async function geocode(text){
+
+const r =
+await apiFetch(
+"/api/geocode?q="+
+encodeURIComponent(text)
+);
+
+if(!r.ok){
+
+throw new Error(
+"Location not found"
+);
+
+}
+
+return await r.json();
+
+}
+
+
+async function calculateRoute(){
+
+const pickup =
+document.getElementById("pickup")
+.value;
+
+const destination =
+document.getElementById("destination")
+.value;
+
+if(!pickup || !destination){
+
+alert(
+"Enter pickup and destination"
+);
+
+return;
+
+}
+
+document
+.getElementById("routeResult")
+.innerHTML =
+"Searching locations...";
+
+try{
+
+const start =
+await geocode(pickup);
+
+const end =
+await geocode(destination);
+
+const routeResponse =
+await apiFetch(
+`/api/route?start_lat=${start.lat}&start_lon=${start.lon}&end_lat=${end.lat}&end_lon=${end.lon}`
+);
+
+const routeData =
+await routeResponse.json();
+
+const best =
+routeData.routes[0];
+
+document
+.getElementById("routeResult")
+.innerHTML =
+`
+<div class="result">
+
+<b>Route Found</b>
+
+<br><br>
+
+Pickup:
+${start.name}
+
+<br>
+
+Destination:
+${end.name}
+
+<br><br>
+
+Distance:
+${best.distance_km} km
+
+<br>
+
+Duration:
+${best.duration_min} min
+
+<br><br>
+
+Weight:
+
+<input
+id="packageWeight"
+type="number"
+value="5"
+min="0.1">
+
+<select id="vehicle">
+
+<option value="diesel_van">
+Diesel Van
+</option>
+
+<option value="electric_van">
+Electric Van
+</option>
+
+<option value="hybrid_van">
+Hybrid Van
+</option>
+
+<option value="petrol_car">
+Petrol Car
+</option>
+
+<option value="bike">
+Bike
+</option>
+
+</select>
+
+<br>
+
+<button
+class="primary"
+onclick='bookDelivery(${JSON.stringify(start)},${JSON.stringify(end)},${best.distance_km},${best.duration_min})'>
+
+Book Delivery
+
+</button>
+
+</div>
+`;
+
+drawRoute(
+best.geometry,
+start,
+end
+);
+
+}catch(error){
+
+document
+.getElementById("routeResult")
+.innerText =
+error.message;
+
+}
+
+}
+
+
+async function bookDelivery(
+start,
+end,
+distance,
+duration
+){
+
+const weight =
+parseFloat(
+document
+.getElementById("packageWeight")
+.value
+);
+
+const vehicle =
+document
+.getElementById("vehicle")
+.value;
+
+const response =
+await apiFetch(
+"/api/deliveries",
+{
+method:"POST",
+headers:{
+"Content-Type":
+"application/json"
+},
+body:JSON.stringify({
+
+pickup:start.name,
+
+destination:end.name,
+
+pickup_lat:start.lat,
+
+pickup_lon:start.lon,
+
+destination_lat:end.lat,
+
+destination_lon:end.lon,
+
+weight,
+
+vehicle,
+
+vehicle_age:3
+
+})
+}
+);
+
+const data =
+await response.json();
+
+if(!response.ok){
+
+alert(data.detail);
+
+return;
+
+}
+
+alert(
+"Delivery booked successfully! ID: "
++data.delivery_id
+);
+
+loadStats();
+
+loadCustomerDeliveries();
+
+}
+
+
+async function loadCustomerDeliveries(){
+
+const r =
+await apiFetch(
+"/api/deliveries"
+);
+
+const data =
+await r.json();
+
+let html="<table>";
+
+html+=
+"<tr><th>ID</th><th>Route</th><th>Distance</th><th>CO₂</th><th>Saved</th><th>Status</th></tr>";
+
+data.deliveries.forEach(d=>{
+
+html+=`
+<tr>
+
+<td>${d.id}</td>
+
+<td>
+${d.pickup}
+→
+${d.destination}
+</td>
+
+<td>
+${d.distance_km} km
+</td>
+
+<td>
+${d.carbon_kg} kg
+</td>
+
+<td>
+${d.carbon_saved_kg} kg
+</td>
+
+<td>
+<span class="badge">
+${d.status}
+</span>
+</td>
+
+</tr>
+`;
+
+});
+
+html+="</table>";
+
+document
+.getElementById("customerDeliveries")
+.innerHTML=html;
+
+}
+
+
+async function loadAdminDeliveries(){
+
+const r =
+await apiFetch(
+"/api/deliveries"
+);
+
+const data =
+await r.json();
+
+let html="<table>";
+
+html+=
+"<tr><th>ID</th><th>Customer</th><th>Route</th><th>CO₂</th><th>Status</th></tr>";
+
+data.deliveries.forEach(d=>{
+
+html+=`
+<tr>
+
+<td>${d.id}</td>
+
+<td>${d.customer_name || "-"}</td>
+
+<td>
+${d.pickup}
+→
+${d.destination}
+</td>
+
+<td>${d.carbon_kg} kg</td>
+
+<td>${d.status}</td>
+
+</tr>
+`;
+
+});
+
+html+="</table>";
+
+document
+.getElementById("adminDeliveries")
+.innerHTML=html;
+
+}
+
+
+async function loadDrivers(){
+
+const r =
+await apiFetch(
+"/api/admin/drivers"
+);
+
+const data =
+await r.json();
+
+const select =
+document.getElementById(
+"driverSelect"
+);
+
+select.innerHTML="";
+
+data.drivers.forEach(d=>{
+
+const option =
+document.createElement(
+"option"
+);
+
+option.value=d.id;
+
+option.innerText =
+d.name+" (#"+d.id+")";
+
+select.appendChild(option);
+
+});
+
+}
+
+
+async function assignDriver(){
+
+const deliveryId =
+document
+.getElementById("assignDelivery")
+.value;
+
+const driverId =
+document
+.getElementById("driverSelect")
+.value;
+
+const r =
+await apiFetch(
+`/api/admin/deliveries/${deliveryId}/assign/${driverId}`,
+{
+method:"POST"
+}
+);
+
+const data =
+await r.json();
+
+document
+.getElementById("assignMessage")
+.innerText =
+data.message || data.detail;
+
+loadAdminDeliveries();
+
+}
+
+
+async function loadDriverDeliveries(){
+
+const r =
+await apiFetch(
+"/api/deliveries"
+);
+
+const data =
+await r.json();
+
+let html="<table>";
+
+html+=
+"<tr><th>ID</th><th>Customer</th><th>Route</th><th>Status</th><th>Action</th></tr>";
+
+data.deliveries.forEach(d=>{
+
+html+=`
+<tr>
+
+<td>${d.id}</td>
+
+<td>${d.customer_name || "-"}</td>
+
+<td>
+${d.pickup}
+→
+${d.destination}
+</td>
+
+<td>${d.status}</td>
+
+<td>
+
+<button
+class="primary"
+onclick="changeStatus(${d.id},'In Transit')">
+
+Start
+
+</button>
+
+<button
+onclick="changeStatus(${d.id},'Delivered')">
+
+Delivered
+
+</button>
+
+</td>
+
+</tr>
+`;
+
+});
+
+html+="</table>";
+
+document
+.getElementById("driverDeliveries")
+.innerHTML=html;
+
+}
+
+
+async function changeStatus(
+id,
+status
+){
+
+const r =
+await apiFetch(
+`/api/deliveries/${id}/status`,
+{
+method:"PATCH",
+headers:{
+"Content-Type":
+"application/json"
+},
+body:JSON.stringify({
+status
+})
+}
+);
+
+const data =
+await r.json();
+
+if(!r.ok){
+
+alert(data.detail);
+
+return;
+
+}
+
+loadDriverDeliveries();
+
+loadStats();
+
+}
+
+
+async function createOffset(){
+
+const deliveryId =
+parseInt(
+document
+.getElementById("offsetDelivery")
+.value
+);
+
+const amount =
+parseFloat(
+document
+.getElementById("offsetAmount")
+.value
+);
+
+const r =
+await apiFetch(
+"/api/offsets",
+{
+method:"POST",
+headers:{
+"Content-Type":
+"application/json"
+},
+body:JSON.stringify({
+
+delivery_id:deliveryId,
+
+amount_kg:amount,
+
+method:"Tree Plantation"
+
+})
+}
+);
+
+const data =
+await r.json();
+
+document
+.getElementById("offsetMessage")
+.innerText =
+data.message || data.detail;
+
+}
+
+
+function loadMap(){
+
+if(map)
+return;
+
+map =
+L.map("map")
+.setView(
+[21.1458,79.0882],
+12
+);
+
+L.tileLayer(
+"https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+{
+attribution:
+"© OpenStreetMap contributors"
+}
+).addTo(map);
+
+}
+
+
+function drawRoute(
+geometry,
+start,
+end
+){
+
+loadMap();
+
+if(routeLayer){
+
+map.removeLayer(
+routeLayer
+);
+
+}
+
+const coords =
+geometry.coordinates.map(
+c=>[c[1],c[0]]
+);
+
+routeLayer =
+L.polyline(
+coords,
+{
+weight:6
+}
+).addTo(map);
+
+L.marker([
+start.lat,
+start.lon
+])
+.addTo(map)
+.bindPopup(
+"Pickup"
+);
+
+L.marker([
+end.lat,
+end.lon
+])
+.addTo(map)
+.bindPopup(
+"Destination"
+);
+
+map.fitBounds(
+routeLayer.getBounds()
+);
+
+}
+
+
+function startGPS(){
+
+if(!navigator.geolocation){
+
+alert(
+"Geolocation not supported"
+);
+
+return;
+
+}
+
+gpsSocket =
+new WebSocket(
+"ws://"+
+location.host+
+"/ws/location"
+);
+
+gpsSocket.onopen =
+()=>{
+
+document
+.getElementById("gpsStatus")
+.innerText =
+"🟢 Live GPS connected";
+
+};
+
+gpsWatch =
+navigator.geolocation.watchPosition(
+
+position=>{
+
+const lat =
+position.coords.latitude;
+
+const lon =
+position.coords.longitude;
+
+if(
+gpsSocket &&
+gpsSocket.readyState===1
+){
+
+gpsSocket.send(
+JSON.stringify({
+
+lat,
+lon,
+
+driver_id:
+currentUser.id
+
+})
+);
+
+}
+
+},
+
+error=>{
+
+document
+.getElementById("gpsStatus")
+.innerText =
+"GPS error: "+error.message;
+
+},
+
+{
+enableHighAccuracy:true,
+maximumAge:5000,
+timeout:10000
+}
+
+);
+
+}
+
+
+function stopGPS(){
+
+if(gpsWatch){
+
+navigator.geolocation.clearWatch(
+gpsWatch
+);
+
+gpsWatch=null;
+
+}
+
+if(gpsSocket){
+
+gpsSocket.close();
+
+gpsSocket=null;
+
+}
+
+document
+.getElementById("gpsStatus")
+.innerText =
+"GPS stopped";
+
+}
+
+
+if(token){
+
+loadApplication();
+
+}else{
+
+showAuth();
+
+}
+
+</script>
+
+</body>
+</html>
